@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Do It. — Shah Task Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ============================================================
+       CSS CUSTOM PROPERTIES — Design Tokens
+    ============================================================ */
+    :root {
+      --bg:        #F5F0E8;
+      --surface:   #FFFFFF;
+      --ink:       #1A1A18;
+      --ink-light: #7A7A72;
+      --accent:    #D4522A;
+      --accent-2:  #2A6DD4;
+      --done:      #B8B8B0;
+      --border:    #E2DDD4;
+      --shadow:    0 4px 24px rgba(26,26,24,.08);
+      --radius:    14px;
+      --font-head: 'Playfair Display', Georgia, serif;
+      --font-body: 'DM Sans', sans-serif;
+      --transition: .22s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ============================================================
+       RESET & BASE
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px 80px;
+      /* Subtle paper texture */
+      background-image:
+        radial-gradient(circle at 80% 10%, rgba(212,82,42,.07) 0%, transparent 50%),
+        radial-gradient(circle at 10% 90%, rgba(42,109,212,.06) 0%, transparent 50%);
+    }
+
+    /* ============================================================
+       HEADER
+    ============================================================ */
+    header {
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      animation: slideDown .5s ease both;
+    }
+
+    .logo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 99px;
+      width: fit-content;
+      margin-bottom: 4px;
+    }
+
+    .logo-pill span.dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    h1 {
+      font-family: var(--font-head);
+      font-size: clamp(2.4rem, 8vw, 3.6rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -.02em;
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      font-size: .9rem;
+      color: var(--ink-light);
+      font-weight: 300;
+      margin-top: 4px;
+    }
+
+    /* ============================================================
+       CARD CONTAINER
+    ============================================================ */
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow), 0 1px 0 var(--border);
+      overflow: hidden;
+      animation: slideDown .5s .1s ease both;
+    }
+
+    /* ============================================================
+       INPUT AREA
+    ============================================================ */
+    .input-area {
+      display: flex;
+      gap: 10px;
+      padding: 20px 20px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #fdfcf9;
+    }
+
+    .input-wrap {
+      flex: 1;
+      position: relative;
+    }
+
+    #task-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: var(--font-body);
+      font-size: .95rem;
+      color: var(--ink);
+      background: var(--surface);
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    #task-input::placeholder { color: #bbb; }
+
+    #task-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(212,82,42,.12);
+    }
+
+    /* Validation shake */
+    #task-input.shake {
+      animation: shake .35s ease;
+      border-color: var(--accent);
+    }
+
+    #add-btn {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 12px 20px;
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--font-body);
+      font-size: .9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+      white-space: nowrap;
+    }
+
+    #add-btn svg { transition: transform var(--transition); }
+
+    #add-btn:hover {
+      background: var(--accent);
+      box-shadow: 0 4px 14px rgba(212,82,42,.28);
+      transform: translateY(-1px);
+    }
+
+    #add-btn:hover svg { transform: rotate(90deg); }
+    #add-btn:active { transform: translateY(0); }
+
+    /* ============================================================
+       STATS BAR
+    ============================================================ */
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #fdfcf9;
+    }
+
+    .counter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .82rem;
+      font-weight: 500;
+      color: var(--ink-light);
+    }
+
+    .counter-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      background: var(--ink);
+      color: #fff;
+      border-radius: 99px;
+      font-size: .75rem;
+      font-weight: 700;
+      transition: background var(--transition), transform var(--transition);
+    }
+
+    .counter-badge.bump { animation: bump .3s ease; }
+
+    .clear-done-btn {
+      font-family: var(--font-body);
+      font-size: .78rem;
+      color: var(--ink-light);
+      background: none;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: color var(--transition), border-color var(--transition), background var(--transition);
+      display: none; /* shown by JS when completed tasks exist */
+    }
+
+    .clear-done-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: rgba(212,82,42,.05);
+    }
+
+    /* ============================================================
+       TASK LIST
+    ============================================================ */
+    #task-list {
+      list-style: none;
+      padding: 8px 0;
+      min-height: 60px;
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 44px 20px;
+      color: var(--ink-light);
+      gap: 10px;
+      opacity: 0;
+      animation: fadeIn .4s .3s ease forwards;
+    }
+
+    .empty-state svg { opacity: .35; }
+    .empty-state p { font-size: .9rem; }
+
+    /* Task item */
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      transition: background var(--transition);
+      animation: slideIn .3s ease both;
+    }
+
+    .task-item:last-child { border-bottom: none; }
+
+    .task-item:hover { background: #fdfcf9; }
+
+    /* Custom checkbox */
+    .check-btn {
+      flex-shrink: 0;
+      width: 22px; height: 22px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      background: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color var(--transition), background var(--transition), transform var(--transition);
+      position: relative;
+    }
+
+    .check-btn svg {
+      opacity: 0;
+      transform: scale(.5);
+      transition: opacity var(--transition), transform var(--transition);
+    }
+
+    .check-btn:hover {
+      border-color: var(--accent);
+      transform: scale(1.1);
+    }
+
+    .task-item.completed .check-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .task-item.completed .check-btn svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Task text */
+    .task-text {
+      flex: 1;
+      font-size: .95rem;
+      font-weight: 400;
+      line-height: 1.4;
+      word-break: break-word;
+      transition: color var(--transition), text-decoration-color var(--transition);
+    }
+
+    .task-item.completed .task-text {
+      color: var(--done);
+      text-decoration: line-through;
+      text-decoration-color: var(--done);
+    }
+
+    /* Delete button */
+    .delete-btn {
+      flex-shrink: 0;
+      width: 28px; height: 28px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ccc;
+      opacity: 0;
+      transition: opacity var(--transition), color var(--transition), background var(--transition), transform var(--transition);
+    }
+
+    .task-item:hover .delete-btn { opacity: 1; }
+
+    .delete-btn:hover {
+      color: var(--accent);
+      background: rgba(212,82,42,.08);
+      transform: scale(1.1);
+    }
+
+    /* Removing animation */
+    .task-item.removing {
+      animation: slideOut .28s ease forwards;
+    }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    footer {
+      width: 100%;
+      max-width: 560px;
+      margin-top: 20px;
+      text-align: center;
+      font-size: .75rem;
+      color: var(--ink-light);
+      opacity: .5;
+      animation: fadeIn .4s .4s ease both;
+    }
+
+    /* ============================================================
+       KEYFRAMES
+    ============================================================ */
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-12px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes slideOut {
+      from { opacity: 1; transform: translateX(0) scaleY(1); max-height: 60px; }
+      to   { opacity: 0; transform: translateX(12px) scaleY(.6); max-height: 0; padding: 0; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-6px); }
+      40%      { transform: translateX(6px); }
+      60%      { transform: translateX(-4px); }
+      80%      { transform: translateX(4px); }
+    }
+
+    @keyframes bump {
+      0%,100% { transform: scale(1); }
+      50%      { transform: scale(1.3); }
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 480px) {
+      body { padding: 28px 12px 60px; }
+
+      .input-area { flex-direction: column; gap: 8px; }
+
+      #add-btn { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ======================== HEADER ======================== -->
+  <header>
+    <div class="logo-pill">
+      <span class="dot"></span>
+       Shah Task Manager
+    </div>
+    <h1>Do <em>It.</em></h1>
+    <p class="subtitle">get your tasks done chap.</p>
+  </header>
+
+  <!-- ======================== CARD ======================== -->
+  <main class="card" role="main">
+
+    <!-- Input row -->
+    <div class="input-area">
+      <div class="input-wrap">
+        <input
+          type="text"
+          id="task-input"
+          placeholder="What needs to be done?"
+          maxlength="200"
+          aria-label="New task input"
+          autocomplete="off"
+        />
+      </div>
+      <button id="add-btn" aria-label="Add task">
+        <!-- Plus icon -->
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M7 1v12M1 7h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Add Task
+      </button>
+    </div>
+
+    <!-- Stats bar -->
+    <div class="stats-bar">
+      <div class="counter" aria-live="polite">
+        <span class="counter-badge" id="task-count">0</span>
+        <span id="task-label">tasks</span>
+      </div>
+      <button class="clear-done-btn" id="clear-done-btn" aria-label="Clear completed tasks">
+        Clear completed
+      </button>
+    </div>
+
+    <!-- Task list -->
+    <ul id="task-list" role="list" aria-label="Task list">
+      <!-- Tasks injected by JS -->
+    </ul>
+
+  </main>
+
+  <!-- ======================== FOOTER ======================== -->
+  <footer>Click a task to mark it done &nbsp;·&nbsp; Press Enter to add quickly</footer>
+
+
+  <!-- ======================== JAVASCRIPT ======================== -->
+  <script>
+    /* ============================================================
+       STATE
+    ============================================================ */
+    let tasks = []; // Array of { id, text, completed }
+
+    /* ============================================================
+       DOM REFERENCES
+    ============================================================ */
+    const input       = document.getElementById('task-input');
+    const addBtn      = document.getElementById('add-btn');
+    const taskList    = document.getElementById('task-list');
+    const taskCount   = document.getElementById('task-count');
+    const taskLabel   = document.getElementById('task-label');
+    const clearDoneBtn= document.getElementById('clear-done-btn');
+
+    /* ============================================================
+       HELPERS
+    ============================================================ */
+
+    /** Generate a unique ID */
+    const uid = () => `t-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+
+    /** Return HTML for a single task item */
+    function buildTaskHTML(task) {
+      return `
+        <li class="task-item${task.completed ? ' completed' : ''}" data-id="${task.id}" role="listitem">
+
+          <!-- Toggle complete button (custom checkbox) -->
+          <button
+            class="check-btn"
+            aria-label="${task.completed ? 'Mark incomplete' : 'Mark complete'}"
+            aria-pressed="${task.completed}"
+          >
+            <!-- Checkmark icon -->
+            <svg width="10" height="8" viewBox="0 0 10 8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M1 4l3 3 5-6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <!-- Task text -->
+          <span class="task-text">${escapeHTML(task.text)}</span>
+
+          <!-- Delete button -->
+          <button class="delete-btn" aria-label="Delete task">
+            <!-- Trash icon -->
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M2 3.5h10M5.5 3.5V2.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v1M3 3.5l.5 8a.5.5 0 0 0 .5.5h6a.5.5 0 0 0 .5-.5l.5-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </li>
+      `;
+    }
+
+    /** Sanitize user text to prevent XSS */
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.appendChild(document.createTextNode(str));
+      return div.innerHTML;
+    }
+
+    /* ============================================================
+       RENDER
+    ============================================================ */
+    function render() {
+      // Update counter badge
+      taskCount.textContent = tasks.length;
+      taskLabel.textContent = tasks.length === 1 ? 'task' : 'tasks';
+
+      // Badge bump animation
+      taskCount.classList.remove('bump');
+      void taskCount.offsetWidth; // reflow trick to restart animation
+      taskCount.classList.add('bump');
+
+      // Show/hide "Clear completed" button
+      const hasCompleted = tasks.some(t => t.completed);
+      clearDoneBtn.style.display = hasCompleted ? 'block' : 'none';
+
+      // Render list items or empty state
+      if (tasks.length === 0) {
+        taskList.innerHTML = `
+          <li class="empty-state">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="6" width="24" height="28" rx="4" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M14 14h12M14 20h8M14 26h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <p>No tasks yet — add one above!</p>
+          </li>`;
+      } else {
+        taskList.innerHTML = tasks.map(buildTaskHTML).join('');
+      }
+    }
+
+    /* ============================================================
+       ADD TASK
+    ============================================================ */
+    function addTask() {
+      const text = input.value.trim();
+
+      // Validation: empty input
+      if (!text) {
+        input.classList.remove('shake');
+        void input.offsetWidth; // restart animation
+        input.classList.add('shake');
+        input.focus();
+        return;
+      }
+
+      // Create new task object
+      const newTask = { id: uid(), text, completed: false };
+      tasks.push(newTask);
+
+      // Clear input & re-render
+      input.value = '';
+      input.focus();
+      render();
+
+      // Scroll to the newly added item
+      const newItem = taskList.querySelector(`[data-id="${newTask.id}"]`);
+      if (newItem) newItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    /* ============================================================
+       TOGGLE COMPLETE
+    ============================================================ */
+    function toggleTask(id) {
+      tasks = tasks.map(t =>
+        t.id === id ? { ...t, completed: !t.completed } : t
+      );
+      render();
+    }
+
+    /* ============================================================
+       DELETE TASK
+    ============================================================ */
+    function deleteTask(id) {
+      const item = taskList.querySelector(`[data-id="${id}"]`);
+      if (item) {
+        // Animate out, then remove from state
+        item.classList.add('removing');
+        item.addEventListener('animationend', () => {
+          tasks = tasks.filter(t => t.id !== id);
+          render();
+        }, { once: true });
+      }
+    }
+
+    /* ============================================================
+       CLEAR COMPLETED
+    ============================================================ */
+    function clearCompleted() {
+      // Animate all completed items out
+      const completedItems = taskList.querySelectorAll('.task-item.completed');
+      let remaining = completedItems.length;
+
+      if (remaining === 0) return;
+
+      completedItems.forEach(item => {
+        item.classList.add('removing');
+        item.addEventListener('animationend', () => {
+          remaining--;
+          if (remaining === 0) {
+            tasks = tasks.filter(t => !t.completed);
+            render();
+          }
+        }, { once: true });
+      });
+    }
+
+    /* ============================================================
+       EVENT LISTENERS
+    ============================================================ */
+
+    // Add button click
+    addBtn.addEventListener('click', addTask);
+
+    // Enter key in input
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    // Remove shake class after animation
+    input.addEventListener('animationend', () => {
+      input.classList.remove('shake');
+    });
+
+    // Delegate clicks inside task list
+    taskList.addEventListener('click', e => {
+      const item  = e.target.closest('.task-item');
+      if (!item) return;
+
+      const id = item.dataset.id;
+
+      // Clicked delete button
+      if (e.target.closest('.delete-btn')) {
+        deleteTask(id);
+        return;
+      }
+
+      // Clicked toggle button or task text
+      if (e.target.closest('.check-btn') || e.target.closest('.task-text')) {
+        toggleTask(id);
+      }
+    });
+
+    // Clear completed button
+    clearDoneBtn.addEventListener('click', clearCompleted);
+
+    /* ============================================================
+       INIT — render empty state
+    ============================================================ */
+    render();
+  </script>
+
+</body>
+</html>
